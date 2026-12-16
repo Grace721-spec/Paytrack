@@ -1,0 +1,267 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PayTrack | Invoice Management</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#020617;color:white}
+button,input,select{font:inherit}
+button{cursor:pointer;border:0}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:240px;background:#0f172a;padding:28px 20px;display:flex;flex-direction:column;gap:28px}
+.logo{font-size:27px;font-weight:800;color:#34d399}
+.nav{display:grid;gap:8px}
+.nav button{padding:13px;text-align:left;border-radius:9px;background:transparent;color:#94a3b8}
+.nav button.active,.nav button:hover{background:#064e3b;color:#34d399}
+.main{flex:1;padding:35px;min-width:0}
+header{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;margin-bottom:30px}
+h1{font-size:29px}
+.muted{color:#94a3b8;font-size:14px;margin-top:7px}
+.primary{background:#059669;color:white;padding:12px 17px;border-radius:9px;font-weight:bold}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:25px}
+.card,.panel{background:#0f172a;border:1px solid #1e293b;border-radius:15px;padding:22px}
+.card p{color:#94a3b8;font-size:14px}
+.card h2{margin-top:18px;font-size:25px}
+.green{color:#34d399}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0}
+input,select{background:#020617;border:1px solid #334155;color:white;padding:12px;border-radius:8px;min-width:0}
+table{width:100%;border-collapse:collapse;margin-top:20px;min-width:650px}
+th,td{text-align:left;padding:15px 10px;border-bottom:1px solid #1e293b;font-size:14px}
+th{color:#94a3b8}
+.status{padding:6px 10px;border-radius:20px;font-size:12px}
+.Paid{background:#064e3b;color:#34d399}
+.Pending{background:#78350f;color:#fbbf24}
+.Overdue{background:#7f1d1d;color:#fca5a5}
+.page{display:none}
+.page.active{display:block}
+.form{display:grid;gap:14px;max-width:500px;margin-top:20px}
+.form label{display:grid;gap:7px;color:#cbd5e1;font-size:14px}
+.form input,.form select{width:100%}
+.table-wrap{overflow-x:auto}
+.empty{color:#94a3b8;padding:25px 0}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.small-btn{background:#1e293b;color:white;padding:7px 10px;border-radius:7px}
+@media(max-width:950px){.cards{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:650px){.layout{display:block}.sidebar{width:100%;padding:18px}.nav{grid-template-columns:repeat(3,1fr)}.nav button{text-align:center;padding:10px 4px;font-size:12px}.main{padding:20px}.cards{grid-template-columns:1fr 1fr}h1{font-size:23px}}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+<div class="logo">PayTrack.</div>
+<p class="muted">INVOICE MANAGEMENT</p>
+<nav class="nav">
+<button class="active" onclick="showPage('dashboard',this)">Dashboard</button>
+<button onclick="showPage('invoices',this)">Invoices</button>
+<button onclick="showPage('customers',this)">Customers</button>
+<button onclick="showPage('payments',this)">Payments</button>
+<button onclick="showPage('reports',this)">Reports</button>
+</nav>
+<div style="margin-top:auto">
+<p class="green">PayTrack</p>
+<p class="muted">Manage your business payments.</p>
+</div>
+</aside>
+
+<main class="main">
+<section id="dashboard" class="page active">
+<header>
+<div><h1>Dashboard</h1><p class="muted">Your business at a glance.</p></div>
+<button class="primary" onclick="showPage('new-invoice')">+ New invoice</button>
+</header>
+<div class="cards">
+<div class="card"><p>Total invoiced</p><h2 id="total">KES 0</h2></div>
+<div class="card"><p>Paid</p><h2 id="paid">KES 0</h2></div>
+<div class="card"><p>Outstanding</p><h2 id="outstanding">KES 0</h2></div>
+<div class="card"><p>Invoices</p><h2 id="count">0</h2></div>
+</div>
+<div class="panel">
+<h3>Recent invoices</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Invoice</th><th>Customer</th><th>Due date</th><th>Amount</th><th>Status</th></tr></thead>
+<tbody id="recent"></tbody>
+</table></div>
+<p id="recentEmpty" class="empty">No invoices yet. Create your first invoice.</p>
+</div>
+</section>
+
+<section id="invoices" class="page">
+<header><div><h1>Invoices</h1><p class="muted">Create and manage customer invoices.</p></div>
+<button class="primary" onclick="showPage('new-invoice')">+ New invoice</button></header>
+<div class="panel">
+<div class="toolbar"><input id="invoiceSearch" placeholder="Search invoices..." oninput="render()"></div>
+<div class="table-wrap"><table><thead><tr><th>Invoice</th><th>Customer</th><th>Due date</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead><tbody id="invoiceRows"></tbody></table></div>
+<p id="invoiceEmpty" class="empty">No invoices found.</p>
+</div>
+</section>
+
+<section id="new-invoice" class="page">
+<header><div><h1>Create invoice</h1><p class="muted">Add an invoice for your customer.</p></div></header>
+<div class="panel">
+<form class="form" id="invoiceForm">
+<label>Customer name<input id="customerName" required placeholder="Customer or business name"></label>
+<label>Customer email<input id="customerEmail" type="email" placeholder="customer@example.com"></label>
+<label>Description<input id="description" required placeholder="Services or products"></label>
+<label>Amount (KES)<input id="amount" type="number" min="1" step="0.01" required placeholder="10000"></label>
+<label>Due date<input id="dueDate" type="date" required></label>
+<button class="primary" type="submit">Create invoice</button>
+</form>
+</div>
+</section>
+
+<section id="customers" class="page">
+<header><div><h1>Customers</h1><p class="muted">Your customer list, based on invoices.</p></div></header>
+<div class="panel"><div class="table-wrap"><table><thead><tr><th>Customer</th><th>Email</th><th>Invoices</th><th>Total invoiced</th></tr></thead><tbody id="customerRows"></tbody></table></div><p id="customerEmpty" class="empty">Your customers will appear here when you create invoices.</p></div>
+</section>
+
+<section id="payments" class="page">
+<header><div><h1>Payments</h1><p class="muted">Record payments against invoices.</p></div></header>
+<div class="panel">
+<form id="paymentForm" class="form">
+<label>Invoice<select id="paymentInvoice" required></select></label>
+<label>Payment amount (KES)<input id="paymentAmount" type="number" min="1" step="0.01" required></label>
+<label>Payment reference (e.g. M-Pesa)<input id="paymentReference" placeholder="Transaction reference"></label>
+<button class="primary">Record payment</button>
+</form>
+</div>
+</section>
+
+<section id="reports" class="page">
+<header><div><h1>Reports</h1><p class="muted">A summary of your invoices.</p></div></header>
+<div class="cards">
+<div class="card"><p>Total invoices</p><h2 id="reportCount">0</h2></div>
+<div class="card"><p>Paid invoices</p><h2 id="reportPaid">0</h2></div>
+<div class="card"><p>Pending invoices</p><h2 id="reportPending">0</h2></div>
+<div class="card"><p>Overdue invoices</p><h2 id="reportOverdue">0</h2></div>
+</div>
+<div class="panel"><button class="primary" onclick="exportCSV()">Export invoices CSV</button></div>
+</section>
+</main>
+</div>
+
+<script>
+let invoices = JSON.parse(localStorage.getItem("paytrack_invoices") || "[]");
+let payments = JSON.parse(localStorage.getItem("paytrack_payments") || "[]");
+
+function money(value){
+ return new Intl.NumberFormat("en-KE",{style:"currency",currency:"KES",maximumFractionDigits:2}).format(value);
+}
+function save(){
+ localStorage.setItem("paytrack_invoices",JSON.stringify(invoices));
+ localStorage.setItem("paytrack_payments",JSON.stringify(payments));
+}
+function status(invoice){
+ if(invoice.balance<=0)return "Paid";
+ if(invoice.dueDate && new Date(invoice.dueDate+"T23:59:59")<new Date())return "Overdue";
+ return "Pending";
+}
+function showPage(id,button){
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+ document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
+ if(button)button.classList.add("active");
+ render();
+}
+document.getElementById("invoiceForm").addEventListener("submit",function(e){
+ e.preventDefault();
+ const amount=Number(document.getElementById("amount").value);
+ const invoice={
+  id:"INV-"+String(Date.now()).slice(-7),
+  customer:document.getElementById("customerName").value.trim(),
+  email:document.getElementById("customerEmail").value.trim(),
+  description:document.getElementById("description").value.trim(),
+  amount,
+  balance:amount,
+  dueDate:document.getElementById("dueDate").value,
+  createdAt:new Date().toISOString()
+ };
+ invoices.unshift(invoice);
+ save();
+ this.reset();
+ alert("Invoice created successfully!");
+ showPage("invoices");
+});
+document.getElementById("paymentForm").addEventListener("submit",function(e){
+ e.preventDefault();
+ const id=document.getElementById("paymentInvoice").value;
+ const invoice=invoices.find(x=>x.id===id);
+ const amount=Number(document.getElementById("paymentAmount").value);
+ if(!invoice || amount<=0 || amount>invoice.balance){
+  alert("Check the invoice and payment amount. It cannot exceed the outstanding balance.");
+  return;
+ }
+ payments.push({
+  invoiceId:id,
+  amount,
+  reference:document.getElementById("paymentReference").value.trim(),
+  date:new Date().toISOString()
+ });
+ invoice.balance-=amount;
+ save();
+ this.reset();
+ alert("Payment recorded!");
+ render();
+});
+function render(){
+ invoices.forEach(i=>i.currentStatus=status(i));
+ const total=invoices.reduce((s,i)=>s+i.amount,0);
+ const paid=payments.reduce((s,p)=>s+p.amount,0);
+ const outstanding=invoices.reduce((s,i)=>s+i.balance,0);
+ document.getElementById("total").textContent=money(total);
+ document.getElementById("paid").textContent=money(paid);
+ document.getElementById("outstanding").textContent=money(outstanding);
+ document.getElementById("count").textContent=invoices.length;
+ document.getElementById("recent").innerHTML=invoices.slice(0,5).map(row=>`
+ <tr><td>${escapeHTML(row.id)}</td><td>${escapeHTML(row.customer)}</td><td>${escapeHTML(row.dueDate)}</td><td>${money(row.amount)}</td><td><span class="status ${row.currentStatus}">${row.currentStatus}</span></td></tr>`).join("");
+ document.getElementById("recentEmpty").style.display=invoices.length?"none":"block";
+ const q=(document.getElementById("invoiceSearch")?.value||"").toLowerCase();
+ const filtered=invoices.filter(i=>(i.customer+" "+i.id).toLowerCase().includes(q));
+ document.getElementById("invoiceRows").innerHTML=filtered.map(row=>`
+ <tr><td>${escapeHTML(row.id)}</td><td>${escapeHTML(row.customer)}</td><td>${escapeHTML(row.dueDate)}</td><td>${money(row.amount)}</td><td><span class="status ${status(row)}">${status(row)}</span></td><td><div class="actions"><button class="small-btn" onclick="viewInvoice('${row.id}')">View</button><button class="small-btn" onclick="deleteInvoice('${row.id}')">Delete</button></div></td></tr>`).join("");
+ document.getElementById("invoiceEmpty").style.display=filtered.length?"none":"block";
+ const grouped={};
+ invoices.forEach(i=>{
+  if(!grouped[i.customer])grouped[i.customer]={email:i.email,count:0,total:0};
+  grouped[i.customer].count++;
+  grouped[i.customer].total+=i.amount;
+ });
+ document.getElementById("customerRows").innerHTML=Object.entries(grouped).map(([name,c])=>`<tr><td>${escapeHTML(name)}</td><td>${escapeHTML(c.email||"—")}</td><td>${c.count}</td><td>${money(c.total)}</td></tr>`).join("");
+ document.getElementById("customerEmpty").style.display=Object.keys(grouped).length?"none":"block";
+ document.getElementById("paymentInvoice").innerHTML=invoices.filter(i=>i.balance>0).map(i=>`<option value="${i.id}">${escapeHTML(i.id)} — ${escapeHTML(i.customer)} (${money(i.balance)})</option>`).join("");
+ document.getElementById("reportCount").textContent=invoices.length;
+ document.getElementById("reportPaid").textContent=invoices.filter(i=>status(i)==="Paid").length;
+ document.getElementById("reportPending").textContent=invoices.filter(i=>status(i)==="Pending").length;
+ document.getElementById("reportOverdue").textContent=invoices.filter(i=>status(i)==="Overdue").length;
+}
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function deleteInvoice(id){
+ if(!confirm("Delete this invoice and its payment records?"))return;
+ invoices=invoices.filter(i=>i.id!==id);
+ payments=payments.filter(p=>p.invoiceId!==id);
+ save();render();
+}
+function viewInvoice(id){
+ const i=invoices.find(x=>x.id===id);
+ if(!i)return;
+ alert("Invoice: "+i.id+"\nCustomer: "+i.customer+"\nDescription: "+i.description+"\nAmount: "+money(i.amount)+"\nBalance: "+money(i.balance)+"\nStatus: "+status(i));
+}
+function exportCSV(){
+ const rows=[["Invoice","Customer","Email","Description","Amount KES","Balance KES","Due date","Status"]];
+ invoices.forEach(i=>rows.push([i.id,i.customer,i.email,i.description,i.amount,i.balance,i.dueDate,status(i)]));
+ const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\n");
+ const link=document.createElement("a");
+ link.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
+ link.download="paytrack-invoices.csv";
+ link.click();
+ URL.revokeObjectURL(link.href);
+}
+render();
+</script>
+</body>
+</html>
+
