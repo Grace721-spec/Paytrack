@@ -4,264 +4,750 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PayTrack | Invoice Management</title>
+<title>PayTrack | Smart Invoice Management</title>
+
 <style>
+:root {
+  --bg:#07111f;
+  --panel:#101e30;
+  --panel2:#15263b;
+  --border:#24364c;
+  --green:#10b981;
+  --text:#f8fafc;
+  --muted:#94a3b8;
+}
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:Arial,sans-serif;background:#020617;color:white}
-button,input,select{font:inherit}
+body{font-family:Arial,sans-serif;background:var(--bg);color:var(--text)}
+button,input{font:inherit}
 button{cursor:pointer;border:0}
+.hidden{display:none!important}
+button:disabled{opacity:.5;cursor:not-allowed}
+.auth-screen{min-height:100vh;display:grid;place-items:center;padding:20px}
+.auth-box{width:100%;max-width:420px;background:var(--panel);padding:30px;border:1px solid var(--border);border-radius:18px}
+.logo{font-size:30px;font-weight:800;color:var(--green);margin-bottom:8px}
+.auth-box h2{margin:20px 0}
+.form{display:grid;gap:14px;margin-top:18px}
+label{display:grid;gap:7px;font-size:13px;color:#cbd5e1}
+input{width:100%;background:#07111f;border:1px solid var(--border);color:white;padding:13px;border-radius:8px}
+input:focus{outline:2px solid #10b981}
+.primary{background:var(--green);color:#052e25;padding:12px 17px;border-radius:9px;font-weight:700}
+.secondary{background:var(--panel2);color:white;padding:10px 14px;border-radius:8px}
+.link{color:#34d399;background:none;text-decoration:underline}
+.muted{color:var(--muted);font-size:13px;line-height:1.6}
+.message{margin-top:15px;color:#fbbf24;font-size:13px;line-height:1.5}
 .layout{display:flex;min-height:100vh}
-.sidebar{width:240px;background:#0f172a;padding:28px 20px;display:flex;flex-direction:column;gap:28px}
-.logo{font-size:27px;font-weight:800;color:#34d399}
-.nav{display:grid;gap:8px}
-.nav button{padding:13px;text-align:left;border-radius:9px;background:transparent;color:#94a3b8}
-.nav button.active,.nav button:hover{background:#064e3b;color:#34d399}
-.main{flex:1;padding:35px;min-width:0}
-header{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;margin-bottom:30px}
-h1{font-size:29px}
-.muted{color:#94a3b8;font-size:14px;margin-top:7px}
-.primary{background:#059669;color:white;padding:12px 17px;border-radius:9px;font-weight:bold}
-.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:25px}
-.card,.panel{background:#0f172a;border:1px solid #1e293b;border-radius:15px;padding:22px}
-.card p{color:#94a3b8;font-size:14px}
-.card h2{margin-top:18px;font-size:25px}
+.sidebar{width:235px;background:#0c192a;border-right:1px solid var(--border);padding:25px 17px;display:flex;flex-direction:column;gap:25px}
+.nav{display:grid;gap:7px}
+.nav button{padding:13px;text-align:left;color:var(--muted);background:none;border-radius:9px}
+.nav button.active,.nav button:hover{background:#064e3b;color:#6ee7b7}
+.main{flex:1;padding:32px;min-width:0}
+header{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap;margin-bottom:25px}
+h1{font-size:27px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:15px;margin-bottom:23px}
+.card,.panel{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:20px}
+.card p{color:var(--muted);font-size:13px}
+.card h2{font-size:23px;margin-top:15px;overflow-wrap:anywhere}
 .green{color:#34d399}
-.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0}
-input,select{background:#020617;border:1px solid #334155;color:white;padding:12px;border-radius:8px;min-width:0}
-table{width:100%;border-collapse:collapse;margin-top:20px;min-width:650px}
-th,td{text-align:left;padding:15px 10px;border-bottom:1px solid #1e293b;font-size:14px}
-th{color:#94a3b8}
-.status{padding:6px 10px;border-radius:20px;font-size:12px}
-.Paid{background:#064e3b;color:#34d399}
-.Pending{background:#78350f;color:#fbbf24}
-.Overdue{background:#7f1d1d;color:#fca5a5}
 .page{display:none}
 .page.active{display:block}
-.form{display:grid;gap:14px;max-width:500px;margin-top:20px}
-.form label{display:grid;gap:7px;color:#cbd5e1;font-size:14px}
-.form input,.form select{width:100%}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:17px 0}
+.toolbar input{max-width:300px}
 .table-wrap{overflow-x:auto}
-.empty{color:#94a3b8;padding:25px 0}
-.actions{display:flex;gap:8px;flex-wrap:wrap}
-.small-btn{background:#1e293b;color:white;padding:7px 10px;border-radius:7px}
-@media(max-width:950px){.cards{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:650px){.layout{display:block}.sidebar{width:100%;padding:18px}.nav{grid-template-columns:repeat(3,1fr)}.nav button{text-align:center;padding:10px 4px;font-size:12px}.main{padding:20px}.cards{grid-template-columns:1fr 1fr}h1{font-size:23px}}
+table{border-collapse:collapse;width:100%;min-width:650px;margin-top:17px}
+th,td{text-align:left;padding:14px 10px;border-bottom:1px solid var(--border);font-size:13px}
+th{color:var(--muted)}
+.status{padding:6px 9px;border-radius:20px;font-size:11px}
+.Paid{background:#064e3b;color:#6ee7b7}
+.Pending{background:#78350f;color:#fcd34d}
+.Overdue{background:#7f1d1d;color:#fca5a5}
+.form-card{max-width:550px}
+.form-card .form{max-width:100%}
+.empty{color:var(--muted);padding:20px 0;font-size:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.small{font-size:12px;color:var(--muted)}
+footer{margin-top:35px;color:var(--muted);font-size:12px}
+@media(max-width:900px){.cards{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:650px){
+ .layout{display:block}
+ .sidebar{width:100%;padding:16px}
+ .nav{grid-template-columns:repeat(3,1fr)}
+ .nav button{text-align:center;font-size:12px;padding:10px 3px}
+ .main{padding:18px}
+ .cards{grid-template-columns:repeat(2,1fr)}
+ h1{font-size:23px}
+}
 </style>
 </head>
+
 <body>
-<div class="layout">
+
+<!-- AUTHENTICATION -->
+
+<section id="authScreen" class="auth-screen">
+ <div class="auth-box">
+  <div class="logo">PayTrack.</div>
+  <p class="muted">Smart invoice and payment management.</p>
+
+  <div class="row" style="margin-top:22px">
+   <button class="primary" id="loginTab" onclick="setAuthMode('login')">Login</button>
+   <button class="secondary" id="signupTab" onclick="setAuthMode('signup')">Create account</button>
+  </div>
+
+  <h2 id="authTitle">Welcome back</h2>
+
+  <form id="authForm" class="form">
+   <label id="businessLabel" class="hidden">
+    Business name
+    <input id="businessName" placeholder="Your business name">
+   </label>
+
+   <label>Email address
+    <input id="email" type="email" required placeholder="you@example.com">
+   </label>
+
+   <label>Password
+    <input id="password" type="password" required minlength="6" placeholder="At least 6 characters">
+   </label>
+
+   <button class="primary" id="authButton">Login</button>
+  </form>
+
+  <p id="authMessage" class="message"></p>
+  <p class="small" style="margin-top:18px">Your business information is protected by Supabase authentication and database security policies.</p>
+ </div>
+</section>
+
+<!-- APPLICATION -->
+
+<div id="appScreen" class="layout hidden">
+
 <aside class="sidebar">
-<div class="logo">PayTrack.</div>
-<p class="muted">INVOICE MANAGEMENT</p>
-<nav class="nav">
-<button class="active" onclick="showPage('dashboard',this)">Dashboard</button>
-<button onclick="showPage('invoices',this)">Invoices</button>
-<button onclick="showPage('customers',this)">Customers</button>
-<button onclick="showPage('payments',this)">Payments</button>
-<button onclick="showPage('reports',this)">Reports</button>
-</nav>
-<div style="margin-top:auto">
-<p class="green">PayTrack</p>
-<p class="muted">Manage your business payments.</p>
-</div>
+ <div>
+  <div class="logo">PayTrack.</div>
+  <p class="small">SMART BUSINESS MANAGEMENT</p>
+ </div>
+
+ <nav class="nav">
+  <button class="active" data-page="dashboard" onclick="showPage('dashboard',this)">Dashboard</button>
+  <button data-page="invoices" onclick="showPage('invoices',this)">Invoices</button>
+  <button data-page="customers" onclick="showPage('customers',this)">Customers</button>
+  <button data-page="payments" onclick="showPage('payments',this)">Payments</button>
+  <button data-page="reports" onclick="showPage('reports',this)">Reports</button>
+ </nav>
+
+ <div style="margin-top:auto">
+  <p id="businessDisplay" class="green">My Business</p>
+  <p id="userDisplay" class="small"></p>
+  <button class="secondary" style="margin-top:15px;width:100%" onclick="logout()">Log out</button>
+ </div>
 </aside>
 
 <main class="main">
+
+<!-- DASHBOARD -->
+
 <section id="dashboard" class="page active">
-<header>
-<div><h1>Dashboard</h1><p class="muted">Your business at a glance.</p></div>
-<button class="primary" onclick="showPage('new-invoice')">+ New invoice</button>
-</header>
-<div class="cards">
-<div class="card"><p>Total invoiced</p><h2 id="total">KES 0</h2></div>
-<div class="card"><p>Paid</p><h2 id="paid">KES 0</h2></div>
-<div class="card"><p>Outstanding</p><h2 id="outstanding">KES 0</h2></div>
-<div class="card"><p>Invoices</p><h2 id="count">0</h2></div>
-</div>
-<div class="panel">
-<h3>Recent invoices</h3>
-<div class="table-wrap"><table>
-<thead><tr><th>Invoice</th><th>Customer</th><th>Due date</th><th>Amount</th><th>Status</th></tr></thead>
-<tbody id="recent"></tbody>
-</table></div>
-<p id="recentEmpty" class="empty">No invoices yet. Create your first invoice.</p>
-</div>
+ <header>
+  <div>
+   <h1>Dashboard</h1>
+   <p class="muted">Welcome to your business overview.</p>
+  </div>
+  <button class="primary" onclick="showPage('newInvoice')">+ New invoice</button>
+ </header>
+
+ <div class="cards">
+  <div class="card"><p>Total invoiced</p><h2 id="total">KES 0</h2></div>
+  <div class="card"><p>Total received</p><h2 id="paid">KES 0</h2></div>
+  <div class="card"><p>Outstanding</p><h2 id="outstanding">KES 0</h2></div>
+  <div class="card"><p>Total invoices</p><h2 id="count">0</h2></div>
+ </div>
+
+ <div class="panel">
+  <h3>Recent invoices</h3>
+  <div class="table-wrap">
+   <table>
+    <thead>
+     <tr><th>Invoice</th><th>Customer</th><th>Due date</th><th>Amount</th><th>Status</th></tr>
+    </thead>
+    <tbody id="recentRows"></tbody>
+   </table>
+  </div>
+  <p id="recentEmpty" class="empty">No invoices yet. Create your first invoice!</p>
+ </div>
 </section>
+
+<!-- INVOICES -->
 
 <section id="invoices" class="page">
-<header><div><h1>Invoices</h1><p class="muted">Create and manage customer invoices.</p></div>
-<button class="primary" onclick="showPage('new-invoice')">+ New invoice</button></header>
-<div class="panel">
-<div class="toolbar"><input id="invoiceSearch" placeholder="Search invoices..." oninput="render()"></div>
-<div class="table-wrap"><table><thead><tr><th>Invoice</th><th>Customer</th><th>Due date</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead><tbody id="invoiceRows"></tbody></table></div>
-<p id="invoiceEmpty" class="empty">No invoices found.</p>
-</div>
+ <header>
+  <div><h1>Invoices</h1><p class="muted">Manage your business invoices.</p></div>
+  <button class="primary" onclick="showPage('newInvoice')">+ New invoice</button>
+ </header>
+
+ <div class="panel">
+  <div class="toolbar">
+   <input id="invoiceSearch" placeholder="Search invoices..." oninput="renderInvoices()">
+  </div>
+  <div class="table-wrap">
+   <table>
+    <thead>
+     <tr><th>Number</th><th>Customer</th><th>Due date</th><th>Amount</th><th>Balance</th><th>Status</th></tr>
+    </thead>
+    <tbody id="invoiceRows"></tbody>
+   </table>
+  </div>
+  <p id="invoiceEmpty" class="empty">No invoices found.</p>
+ </div>
 </section>
 
-<section id="new-invoice" class="page">
-<header><div><h1>Create invoice</h1><p class="muted">Add an invoice for your customer.</p></div></header>
-<div class="panel">
-<form class="form" id="invoiceForm">
-<label>Customer name<input id="customerName" required placeholder="Customer or business name"></label>
-<label>Customer email<input id="customerEmail" type="email" placeholder="customer@example.com"></label>
-<label>Description<input id="description" required placeholder="Services or products"></label>
-<label>Amount (KES)<input id="amount" type="number" min="1" step="0.01" required placeholder="10000"></label>
-<label>Due date<input id="dueDate" type="date" required></label>
-<button class="primary" type="submit">Create invoice</button>
-</form>
-</div>
+<!-- NEW INVOICE -->
+
+<section id="newInvoice" class="page">
+ <header><div><h1>Create invoice</h1><p class="muted">Create a new customer invoice.</p></div></header>
+ <div class="panel form-card">
+  <form id="invoiceForm" class="form">
+   <label>Customer name
+    <input id="invCustomer" required placeholder="Customer or company name">
+   </label>
+   <label>Customer email
+    <input id="invEmail" type="email" placeholder="customer@example.com">
+   </label>
+   <label>Customer phone
+    <input id="invPhone" placeholder="Phone number">
+   </label>
+   <label>Description
+    <input id="invDescription" required placeholder="Products or services">
+   </label>
+   <label>Amount (KES)
+    <input id="invAmount" type="number" min="0.01" step="0.01" required>
+   </label>
+   <label>Due date
+    <input id="invDue" type="date" required>
+   </label>
+   <button class="primary" id="createInvoiceButton">Create invoice</button>
+   <p id="invoiceMessage" class="message"></p>
+  </form>
+ </div>
 </section>
+
+<!-- CUSTOMERS -->
 
 <section id="customers" class="page">
-<header><div><h1>Customers</h1><p class="muted">Your customer list, based on invoices.</p></div></header>
-<div class="panel"><div class="table-wrap"><table><thead><tr><th>Customer</th><th>Email</th><th>Invoices</th><th>Total invoiced</th></tr></thead><tbody id="customerRows"></tbody></table></div><p id="customerEmpty" class="empty">Your customers will appear here when you create invoices.</p></div>
+ <header>
+  <div><h1>Customers</h1><p class="muted">Your saved customer directory.</p></div>
+ </header>
+ <div class="panel">
+  <div class="table-wrap">
+   <table>
+    <thead><tr><th>Name</th><th>Email</th><th>Phone</th></tr></thead>
+    <tbody id="customerRows"></tbody>
+   </table>
+  </div>
+  <p id="customerEmpty" class="empty">Your customers will appear here.</p>
+ </div>
 </section>
+
+<!-- PAYMENTS -->
 
 <section id="payments" class="page">
-<header><div><h1>Payments</h1><p class="muted">Record payments against invoices.</p></div></header>
-<div class="panel">
-<form id="paymentForm" class="form">
-<label>Invoice<select id="paymentInvoice" required></select></label>
-<label>Payment amount (KES)<input id="paymentAmount" type="number" min="1" step="0.01" required></label>
-<label>Payment reference (e.g. M-Pesa)<input id="paymentReference" placeholder="Transaction reference"></label>
-<button class="primary">Record payment</button>
-</form>
-</div>
+ <header><div><h1>Payments</h1><p class="muted">Record payments and M-Pesa references.</p></div></header>
+
+ <div class="panel form-card">
+  <h3>Record payment</h3>
+  <form id="paymentForm" class="form">
+   <label>Select invoice
+    <select id="paymentInvoice" required>
+     <option value="">Choose an invoice</option>
+    </select>
+   </label>
+   <label>Amount received (KES)
+    <input id="paymentAmount" type="number" min="0.01" step="0.01" required>
+   </label>
+   <label>M-Pesa transaction reference
+    <input id="paymentReference" placeholder="e.g. QWE123ABC">
+   </label>
+   <button class="primary" id="paymentButton">Save payment</button>
+   <p id="paymentMessage" class="message"></p>
+  </form>
+ </div>
+
+ <div class="panel" style="margin-top:20px">
+  <h3>Payment history</h3>
+  <div class="table-wrap">
+   <table>
+    <thead><tr><th>Date</th><th>Invoice</th><th>Amount</th><th>Reference</th></tr></thead>
+    <tbody id="paymentRows"></tbody>
+   </table>
+  </div>
+  <p id="paymentEmpty" class="empty">No payments recorded yet.</p>
+ </div>
 </section>
 
+<!-- REPORTS -->
+
 <section id="reports" class="page">
-<header><div><h1>Reports</h1><p class="muted">A summary of your invoices.</p></div></header>
-<div class="cards">
-<div class="card"><p>Total invoices</p><h2 id="reportCount">0</h2></div>
-<div class="card"><p>Paid invoices</p><h2 id="reportPaid">0</h2></div>
-<div class="card"><p>Pending invoices</p><h2 id="reportPending">0</h2></div>
-<div class="card"><p>Overdue invoices</p><h2 id="reportOverdue">0</h2></div>
-</div>
-<div class="panel"><button class="primary" onclick="exportCSV()">Export invoices CSV</button></div>
+ <header><div><h1>Reports</h1><p class="muted">Your business performance.</p></div></header>
+ <div class="cards">
+  <div class="card"><p>Total invoices</p><h2 id="reportCount">0</h2></div>
+  <div class="card"><p>Paid invoices</p><h2 id="reportPaid">0</h2></div>
+  <div class="card"><p>Pending invoices</p><h2 id="reportPending">0</h2></div>
+  <div class="card"><p>Overdue invoices</p><h2 id="reportOverdue">0</h2></div>
+ </div>
+ <div class="panel">
+  <h3>Export your records</h3>
+  <p class="muted" style="margin:10px 0 17px">Download your invoice records as a CSV spreadsheet.</p>
+  <button class="primary" onclick="exportCSV()">Download CSV</button>
+ </div>
 </section>
+
+<footer>PayTrack · Smart invoice management</footer>
 </main>
 </div>
 
-<script>
-let invoices = JSON.parse(localStorage.getItem("paytrack_invoices") || "[]");
-let payments = JSON.parse(localStorage.getItem("paytrack_payments") || "[]");
+<!-- LOAD SUPABASE LIBRARY AND YOUR CONFIGURATION -->
 
-function money(value){
- return new Intl.NumberFormat("en-KE",{style:"currency",currency:"KES",maximumFractionDigits:2}).format(value);
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+
+<script>
+"use strict";
+
+let currentUser = null;
+let invoices = [];
+let customers = [];
+let payments = [];
+let authMode = "login";
+let businessName = "My Business";
+
+const $ = id => document.getElementById(id);
+
+function money(value) {
+ return new Intl.NumberFormat("en-KE", {
+  style:"currency",
+  currency:"KES",
+  maximumFractionDigits:2
+ }).format(Number(value || 0));
 }
-function save(){
- localStorage.setItem("paytrack_invoices",JSON.stringify(invoices));
- localStorage.setItem("paytrack_payments",JSON.stringify(payments));
+
+function escapeHTML(value) {
+ return String(value ?? "").replace(/[&<>"']/g, char => ({
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#39;"
+ })[char]);
 }
-function status(invoice){
- if(invoice.balance<=0)return "Paid";
- if(invoice.dueDate && new Date(invoice.dueDate+"T23:59:59")<new Date())return "Overdue";
+
+function setMessage(id, text) {
+ $(id).textContent = text;
+}
+
+function setAuthMode(mode) {
+ authMode = mode;
+ $("authTitle").textContent = mode === "login" ? "Welcome back" : "Create your account";
+ $("authButton").textContent = mode === "login" ? "Login" : "Create account";
+ $("businessLabel").classList.toggle("hidden", mode === "login");
+ $("businessName").required = mode === "signup";
+ $("loginTab").className = mode === "login" ? "primary" : "secondary";
+ $("signupTab").className = mode === "signup" ? "primary" : "secondary";
+ setMessage("authMessage","");
+}
+
+$("authForm").addEventListener("submit", async event => {
+ event.preventDefault();
+
+ const email = $("email").value.trim();
+ const password = $("password").value;
+ const name = $("businessName").value.trim();
+
+ $("authButton").disabled = true;
+ setMessage("authMessage","Please wait...");
+
+ try {
+  if(authMode === "signup") {
+   if(!name) throw new Error("Enter your business name.");
+
+   const {data,error} = await supabaseClient.auth.signUp({
+    email,
+    password,
+    options:{
+     data:{business_name:name}
+    }
+   });
+
+   if(error) throw error;
+
+   if(!data.session) {
+    setMessage("authMessage","Account created! Check your email for a confirmation link, then return and log in.");
+   } else {
+    setMessage("authMessage","Account created successfully!");
+   }
+  } else {
+   const {error} = await supabaseClient.auth.signInWithPassword({
+    email,
+    password
+   });
+   if(error) throw error;
+  }
+ } catch(error) {
+  setMessage("authMessage",error.message || "Something went wrong.");
+ } finally {
+  $("authButton").disabled = false;
+ }
+});
+
+async function logout() {
+ await supabaseClient.auth.signOut();
+ currentUser = null;
+ invoices = [];
+ customers = [];
+ payments = [];
+ showAuth();
+}
+
+function showAuth() {
+ $("appScreen").classList.add("hidden");
+ $("authScreen").classList.remove("hidden");
+}
+
+function showApp() {
+ $("authScreen").classList.add("hidden");
+ $("appScreen").classList.remove("hidden");
+}
+
+function showPage(id,button) {
+ document.querySelectorAll(".page").forEach(page => page.classList.remove("active"));
+ $(id).classList.add("active");
+
+ document.querySelectorAll(".nav button").forEach(btn => btn.classList.remove("active"));
+ if(button) button.classList.add("active");
+ else {
+  const navButton = document.querySelector('[data-page="'+id+'"]');
+  if(navButton) navButton.classList.add("active");
+ }
+}
+
+function invoiceStatus(invoice) {
+ const balance = Number(invoice.amount) - Number(invoice.amount_paid || 0);
+ if(balance <= 0) return "Paid";
+
+ if(invoice.due_date && new Date(invoice.due_date+"T23:59:59") < new Date()) {
+  return "Overdue";
+ }
  return "Pending";
 }
-function showPage(id,button){
- document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
- document.getElementById(id).classList.add("active");
- document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
- if(button)button.classList.add("active");
- render();
+
+async function loadData() {
+ if(!currentUser) return;
+
+ const [invoiceResult,customerResult,paymentResult] = await Promise.all([
+  supabaseClient.from("invoices").select("*").order("created_at",{ascending:false}),
+  supabaseClient.from("customers").select("*").order("created_at",{ascending:false}),
+  supabaseClient.from("payments").select("*").order("payment_date",{ascending:false})
+ ]);
+
+ if(invoiceResult.error) throw invoiceResult.error;
+ if(customerResult.error) throw customerResult.error;
+ if(paymentResult.error) throw paymentResult.error;
+
+ invoices = invoiceResult.data || [];
+ customers = customerResult.data || [];
+ payments = paymentResult.data || [];
+
+ renderAll();
 }
-document.getElementById("invoiceForm").addEventListener("submit",function(e){
- e.preventDefault();
- const amount=Number(document.getElementById("amount").value);
- const invoice={
-  id:"INV-"+String(Date.now()).slice(-7),
-  customer:document.getElementById("customerName").value.trim(),
-  email:document.getElementById("customerEmail").value.trim(),
-  description:document.getElementById("description").value.trim(),
-  amount,
-  balance:amount,
-  dueDate:document.getElementById("dueDate").value,
-  createdAt:new Date().toISOString()
- };
- invoices.unshift(invoice);
- save();
- this.reset();
- alert("Invoice created successfully!");
- showPage("invoices");
-});
-document.getElementById("paymentForm").addEventListener("submit",function(e){
- e.preventDefault();
- const id=document.getElementById("paymentInvoice").value;
- const invoice=invoices.find(x=>x.id===id);
- const amount=Number(document.getElementById("paymentAmount").value);
- if(!invoice || amount<=0 || amount>invoice.balance){
-  alert("Check the invoice and payment amount. It cannot exceed the outstanding balance.");
-  return;
+
+function renderAll() {
+ const total = invoices.reduce((sum,i)=>sum+Number(i.amount),0);
+ const received = invoices.reduce((sum,i)=>sum+Number(i.amount_paid || 0),0);
+ const balance = total-received;
+
+ $("total").textContent = money(total);
+ $("paid").textContent = money(received);
+ $("outstanding").textContent = money(balance);
+ $("count").textContent = invoices.length;
+
+ $("businessDisplay").textContent = businessName;
+ $("userDisplay").textContent = currentUser?.email || "";
+
+ renderInvoices();
+ renderCustomers();
+ renderPayments();
+ renderReports();
+}
+
+function renderInvoices() {
+ const query = ($("invoiceSearch")?.value || "").toLowerCase();
+
+ const filtered = invoices.filter(i =>
+  (String(i.invoice_number)+" "+String(i.description)).toLowerCase().includes(query)
+ );
+
+ const rows = filtered.map(i => {
+  const customer = customers.find(c => c.id === i.customer_id);
+  const status = invoiceStatus(i);
+  const balance = Number(i.amount)-Number(i.amount_paid || 0);
+
+  return `<tr>
+   <td>${escapeHTML(i.invoice_number)}</td>
+   <td>${escapeHTML(customer?.name || "Customer")}</td>
+   <td>${escapeHTML(i.due_date || "")}</td>
+   <td>${money(i.amount)}</td>
+   <td>${money(balance)}</td>
+   <td><span class="status ${status}">${status}</span></td>
+  </tr>`;
+ }).join("");
+
+ $("invoiceRows").innerHTML = rows;
+ $("invoiceEmpty").style.display = filtered.length ? "none" : "block";
+
+ $("recentRows").innerHTML = invoices.slice(0,5).map(i => {
+  const customer = customers.find(c => c.id === i.customer_id);
+  const status = invoiceStatus(i);
+  return `<tr>
+   <td>${escapeHTML(i.invoice_number)}</td>
+   <td>${escapeHTML(customer?.name || "Customer")}</td>
+   <td>${escapeHTML(i.due_date || "")}</td>
+   <td>${money(i.amount)}</td>
+   <td><span class="status ${status}">${status}</span></td>
+  </tr>`;
+ }).join("");
+
+ $("recentEmpty").style.display = invoices.length ? "none" : "block";
+
+ const options = invoices.filter(i => Number(i.amount)>Number(i.amount_paid || 0)).map(i => {
+  const customer = customers.find(c => c.id === i.customer_id);
+  const remaining = Number(i.amount)-Number(i.amount_paid || 0);
+  return `<option value="${i.id}">${escapeHTML(i.invoice_number)} — ${escapeHTML(customer?.name || "Customer")} — ${money(remaining)}</option>`;
+ }).join("");
+
+ $("paymentInvoice").innerHTML = '<option value="">Choose an invoice</option>'+options;
+}
+
+function renderCustomers() {
+ $("customerRows").innerHTML = customers.map(c => `
+  <tr>
+   <td>${escapeHTML(c.name)}</td>
+   <td>${escapeHTML(c.email || "—")}</td>
+   <td>${escapeHTML(c.phone || "—")}</td>
+  </tr>
+ `).join("");
+
+ $("customerEmpty").style.display = customers.length ? "none" : "block";
+}
+
+function renderPayments() {
+ $("paymentRows").innerHTML = payments.map(p => {
+  const invoice = invoices.find(i => i.id === p.invoice_id);
+  return `<tr>
+   <td>${escapeHTML(new Date(p.payment_date).toLocaleDateString())}</td>
+   <td>${escapeHTML(invoice?.invoice_number || "Invoice")}</td>
+   <td>${money(p.amount)}</td>
+   <td>${escapeHTML(p.reference || "—")}</td>
+  </tr>`;
+ }).join("");
+
+ $("paymentEmpty").style.display = payments.length ? "none" : "block";
+}
+
+function renderReports() {
+ $("reportCount").textContent = invoices.length;
+ $("reportPaid").textContent = invoices.filter(i=>invoiceStatus(i)==="Paid").length;
+ $("reportPending").textContent = invoices.filter(i=>invoiceStatus(i)==="Pending").length;
+ $("reportOverdue").textContent = invoices.filter(i=>invoiceStatus(i)==="Overdue").length;
+}
+
+$("invoiceForm").addEventListener("submit", async event => {
+ event.preventDefault();
+
+ const button = $("createInvoiceButton");
+ button.disabled = true;
+ setMessage("invoiceMessage","Saving invoice...");
+
+ try {
+  const name = $("invCustomer").value.trim();
+  const email = $("invEmail").value.trim();
+  const phone = $("invPhone").value.trim();
+  const amount = Number($("invAmount").value);
+
+  if(amount <= 0) throw new Error("Enter an amount greater than zero.");
+
+  let customer = customers.find(c =>
+   c.name.toLowerCase() === name.toLowerCase() &&
+   (c.email || "").toLowerCase() === email.toLowerCase()
+  );
+
+  if(!customer) {
+   const {data,error} = await supabaseClient
+    .from("customers")
+    .insert({
+     user_id:currentUser.id,
+     name,
+     email:email || null,
+     phone:phone || null
+    })
+    .select()
+    .single();
+
+   if(error) throw error;
+   customer = data;
+  }
+
+  const invoiceNumber = "INV-"+Date.now().toString().slice(-9);
+
+  const {error} = await supabaseClient.from("invoices").insert({
+   user_id:currentUser.id,
+   customer_id:customer.id,
+   invoice_number:invoiceNumber,
+   description:$("invDescription").value.trim(),
+   amount,
+   amount_paid:0,
+   due_date:$("invDue").value,
+   status:"Pending"
+  });
+
+  if(error) throw error;
+
+  $("invoiceForm").reset();
+  setMessage("invoiceMessage","Invoice saved successfully!");
+  await loadData();
+  showPage("invoices");
+ } catch(error) {
+  setMessage("invoiceMessage",error.message || "Could not save invoice.");
+ } finally {
+  button.disabled = false;
  }
- payments.push({
-  invoiceId:id,
-  amount,
-  reference:document.getElementById("paymentReference").value.trim(),
-  date:new Date().toISOString()
- });
- invoice.balance-=amount;
- save();
- this.reset();
- alert("Payment recorded!");
- render();
 });
-function render(){
- invoices.forEach(i=>i.currentStatus=status(i));
- const total=invoices.reduce((s,i)=>s+i.amount,0);
- const paid=payments.reduce((s,p)=>s+p.amount,0);
- const outstanding=invoices.reduce((s,i)=>s+i.balance,0);
- document.getElementById("total").textContent=money(total);
- document.getElementById("paid").textContent=money(paid);
- document.getElementById("outstanding").textContent=money(outstanding);
- document.getElementById("count").textContent=invoices.length;
- document.getElementById("recent").innerHTML=invoices.slice(0,5).map(row=>`
- <tr><td>${escapeHTML(row.id)}</td><td>${escapeHTML(row.customer)}</td><td>${escapeHTML(row.dueDate)}</td><td>${money(row.amount)}</td><td><span class="status ${row.currentStatus}">${row.currentStatus}</span></td></tr>`).join("");
- document.getElementById("recentEmpty").style.display=invoices.length?"none":"block";
- const q=(document.getElementById("invoiceSearch")?.value||"").toLowerCase();
- const filtered=invoices.filter(i=>(i.customer+" "+i.id).toLowerCase().includes(q));
- document.getElementById("invoiceRows").innerHTML=filtered.map(row=>`
- <tr><td>${escapeHTML(row.id)}</td><td>${escapeHTML(row.customer)}</td><td>${escapeHTML(row.dueDate)}</td><td>${money(row.amount)}</td><td><span class="status ${status(row)}">${status(row)}</span></td><td><div class="actions"><button class="small-btn" onclick="viewInvoice('${row.id}')">View</button><button class="small-btn" onclick="deleteInvoice('${row.id}')">Delete</button></div></td></tr>`).join("");
- document.getElementById("invoiceEmpty").style.display=filtered.length?"none":"block";
- const grouped={};
- invoices.forEach(i=>{
-  if(!grouped[i.customer])grouped[i.customer]={email:i.email,count:0,total:0};
-  grouped[i.customer].count++;
-  grouped[i.customer].total+=i.amount;
+
+$("paymentForm").addEventListener("submit", async event => {
+ event.preventDefault();
+
+ const button = $("paymentButton");
+ button.disabled = true;
+ setMessage("paymentMessage","Recording payment...");
+
+ try {
+  const invoiceId = $("paymentInvoice").value;
+  const invoice = invoices.find(i=>i.id===invoiceId);
+  const amount = Number($("paymentAmount").value);
+  const reference = $("paymentReference").value.trim();
+
+  if(!invoice) throw new Error("Choose a valid invoice.");
+
+  const remaining = Number(invoice.amount)-Number(invoice.amount_paid || 0);
+
+  if(amount <= 0 || amount > remaining) {
+   throw new Error("Payment must be greater than zero and cannot exceed the outstanding balance.");
+  }
+
+  const {error:paymentError} = await supabaseClient.from("payments").insert({
+   user_id:currentUser.id,
+   invoice_id:invoiceId,
+   amount,
+   reference:reference || null
+  });
+
+  if(paymentError) throw paymentError;
+
+  const newPaid = Number(invoice.amount_paid || 0)+amount;
+  const newStatus = newPaid >= Number(invoice.amount) ? "Paid" : "Pending";
+
+  const {error:updateError} = await supabaseClient
+   .from("invoices")
+   .update({
+    amount_paid:newPaid,
+    status:newStatus
+   })
+   .eq("id",invoiceId);
+
+  if(updateError) {
+   setMessage("paymentMessage","Payment was saved, but the invoice balance could not be updated. Please contact support before recording it again.");
+   await loadData();
+   return;
+  }
+
+  $("paymentForm").reset();
+  setMessage("paymentMessage","Payment recorded successfully!");
+  await loadData();
+
+ } catch(error) {
+  setMessage("paymentMessage",error.message || "Could not record payment.");
+ } finally {
+  button.disabled = false;
+ }
+});
+
+function exportCSV() {
+ const rows = [
+  ["Invoice","Customer","Description","Amount KES","Paid KES","Balance KES","Due date","Status"]
+ ];
+
+ invoices.forEach(i => {
+  const customer = customers.find(c=>c.id===i.customer_id);
+  rows.push([
+   i.invoice_number,
+   customer?.name || "",
+   i.description,
+   i.amount,
+   i.amount_paid || 0,
+   Number(i.amount)-Number(i.amount_paid || 0),
+   i.due_date,
+   invoiceStatus(i)
+  ]);
  });
- document.getElementById("customerRows").innerHTML=Object.entries(grouped).map(([name,c])=>`<tr><td>${escapeHTML(name)}</td><td>${escapeHTML(c.email||"—")}</td><td>${c.count}</td><td>${money(c.total)}</td></tr>`).join("");
- document.getElementById("customerEmpty").style.display=Object.keys(grouped).length?"none":"block";
- document.getElementById("paymentInvoice").innerHTML=invoices.filter(i=>i.balance>0).map(i=>`<option value="${i.id}">${escapeHTML(i.id)} — ${escapeHTML(i.customer)} (${money(i.balance)})</option>`).join("");
- document.getElementById("reportCount").textContent=invoices.length;
- document.getElementById("reportPaid").textContent=invoices.filter(i=>status(i)==="Paid").length;
- document.getElementById("reportPending").textContent=invoices.filter(i=>status(i)==="Pending").length;
- document.getElementById("reportOverdue").textContent=invoices.filter(i=>status(i)==="Overdue").length;
-}
-function escapeHTML(value){
- return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-}
-function deleteInvoice(id){
- if(!confirm("Delete this invoice and its payment records?"))return;
- invoices=invoices.filter(i=>i.id!==id);
- payments=payments.filter(p=>p.invoiceId!==id);
- save();render();
-}
-function viewInvoice(id){
- const i=invoices.find(x=>x.id===id);
- if(!i)return;
- alert("Invoice: "+i.id+"\nCustomer: "+i.customer+"\nDescription: "+i.description+"\nAmount: "+money(i.amount)+"\nBalance: "+money(i.balance)+"\nStatus: "+status(i));
-}
-function exportCSV(){
- const rows=[["Invoice","Customer","Email","Description","Amount KES","Balance KES","Due date","Status"]];
- invoices.forEach(i=>rows.push([i.id,i.customer,i.email,i.description,i.amount,i.balance,i.dueDate,status(i)]));
- const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\n");
- const link=document.createElement("a");
- link.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
- link.download="paytrack-invoices.csv";
+
+ const csv = rows.map(row=>row.map(v=>
+  '"'+String(v ?? "").replace(/"/g,'""')+'"'
+ ).join(",")).join("\n");
+
+ const url = URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+ const link = document.createElement("a");
+ link.href = url;
+ link.download = "paytrack-invoices.csv";
  link.click();
- URL.revokeObjectURL(link.href);
+ URL.revokeObjectURL(url);
 }
-render();
+
+async function initialize() {
+ try {
+  const {data,error} = await supabaseClient.auth.getSession();
+  if(error) throw error;
+
+  if(data.session) {
+   currentUser = data.session.user;
+   businessName = currentUser.user_metadata?.business_name || "My Business";
+   showApp();
+   await loadData();
+  } else {
+   showAuth();
+  }
+ } catch(error) {
+  showAuth();
+  setMessage("authMessage","Connection error: "+error.message);
+ }
+}
+
+supabaseClient.auth.onAuthStateChange(async (event,session) => {
+ if(session?.user) {
+  currentUser = session.user;
+  businessName = currentUser.user_metadata?.business_name || "My Business";
+  showApp();
+
+  if(event === "SIGNED_IN") {
+   try {
+    await loadData();
+   } catch(error) {
+    alert("Could not load your data: "+error.message);
+   }
+  }
+ } else if(event === "SIGNED_OUT") {
+  currentUser = null;
+  showAuth();
+ }
+});
+
+initialize();
 </script>
 </body>
 </html>
-
