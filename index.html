@@ -67,6 +67,8 @@ th{color:var(--muted)}
 .empty{color:var(--muted);padding:20px 0;font-size:14px}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .small{font-size:12px;color:var(--muted)}
+.pdf-button{background:#064e3b;color:#6ee7b7;padding:7px 10px;border-radius:7px;font-size:12px;margin-top:7px}
+.pdf-button:hover{background:#065f46}
 footer{margin-top:35px;color:var(--muted);font-size:12px}
 @media(max-width:900px){.cards{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:650px){
@@ -190,7 +192,7 @@ footer{margin-top:35px;color:var(--muted);font-size:12px}
   <div class="table-wrap">
    <table>
     <thead>
-     <tr><th>Number</th><th>Customer</th><th>Due date</th><th>Amount</th><th>Balance</th><th>Status</th></tr>
+     <tr><th>Number</th><th>Customer</th><th>Due date</th><th>Amount</th><th>Balance</th><th>Status / PDF</th></tr>
     </thead>
     <tbody id="invoiceRows"></tbody>
    </table>
@@ -305,8 +307,9 @@ footer{margin-top:35px;color:var(--muted);font-size:12px}
 </main>
 </div>
 
-<!-- SUPABASE LIBRARY AND CONFIGURATION -->
+<!-- LIBRARIES AND CONFIGURATION -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
 <script src="supabase-config.js"></script>
 
 <script>
@@ -341,6 +344,13 @@ function money(value) {
   currency:"KES",
   maximumFractionDigits:2
  }).format(Number(value || 0));
+}
+
+function pdfMoney(value) {
+ return "KES " + Number(value || 0).toLocaleString("en-KE", {
+  minimumFractionDigits:2,
+  maximumFractionDigits:2
+ });
 }
 
 function escapeHTML(value) {
@@ -595,7 +605,15 @@ function renderInvoices() {
    <td>${escapeHTML(i.due_date || "")}</td>
    <td>${money(i.amount)}</td>
    <td>${money(balance)}</td>
-   <td><span class="status ${status}">${status}</span></td>
+   <td>
+    <span class="status ${status}">${status}</span>
+    <br>
+    <button class="pdf-button"
+     type="button"
+     onclick="downloadInvoicePDF('${escapeHTML(i.id)}')">
+     Download PDF
+    </button>
+   </td>
   </tr>`;
  }).join("");
 
@@ -778,12 +796,6 @@ $("paymentForm").addEventListener("submit", async event => {
    throw new Error("Payment must be greater than zero and cannot exceed the outstanding balance.");
   }
 
-  /*
-   * Save the payment first and retrieve its ID.
-   * If updating the invoice fails, the code attempts to remove
-   * the newly inserted payment to avoid a duplicate record.
-   */
-
   const {data:paymentData,error:paymentError} = await supabaseClient
    .from("payments")
    .insert({
@@ -838,6 +850,220 @@ $("paymentForm").addEventListener("submit", async event => {
   button.disabled = false;
  }
 });
+
+/* PROFESSIONAL PDF INVOICE DOWNLOAD */
+function downloadInvoicePDF(invoiceId) {
+ try {
+  if (!window.jspdf || !window.jspdf.jsPDF) {
+   throw new Error("PDF library did not load. Refresh the page and try again.");
+  }
+
+  const invoice = invoices.find(i => i.id === invoiceId);
+
+  if (!invoice) {
+   throw new Error("Invoice not found.");
+  }
+
+  const customer = customers.find(
+   c => c.id === invoice.customer_id
+  );
+
+  const {jsPDF} = window.jspdf;
+  const doc = new jsPDF();
+
+  const amount = Number(invoice.amount || 0);
+  const paid = Number(invoice.amount_paid || 0);
+  const balance = amount - paid;
+  const status = invoiceStatus(invoice);
+
+  const pageWidth = doc.internal.pageSize.getWidth();
+
+  // HEADER
+  doc.setFillColor(7,17,31);
+  doc.rect(0,0,pageWidth,48,"F");
+
+  doc.setTextColor(16,185,129);
+  doc.setFontSize(25);
+  doc.setFont("helvetica","bold");
+  doc.text("PayTrack.",18,23);
+
+  doc.setTextColor(255,255,255);
+  doc.setFontSize(10);
+  doc.setFont("helvetica","normal");
+  doc.text("SMART INVOICE MANAGEMENT",18,33);
+
+  doc.setFontSize(19);
+  doc.setFont("helvetica","bold");
+  doc.text("INVOICE",pageWidth-18,24,{align:"right"});
+
+  // BUSINESS AND CUSTOMER DETAILS
+  doc.setTextColor(30,41,59);
+  doc.setFontSize(11);
+  doc.setFont("helvetica","bold");
+
+  doc.text("FROM",18,64);
+  doc.text("BILL TO",110,64);
+
+  doc.setFont("helvetica","normal");
+  doc.setFontSize(11);
+
+  doc.text(
+   doc.splitTextToSize(businessName || "My Business",75),
+   18,
+   72
+  );
+
+  doc.text(
+   doc.splitTextToSize(customer?.name || "Customer",75),
+   110,
+   72
+  );
+
+  let customerY = 80;
+
+  if (customer?.email) {
+   doc.setFontSize(9);
+   doc.text(
+    doc.splitTextToSize(customer.email,75),
+    110,
+    customerY
+   );
+   customerY += 6;
+  }
+
+  if (customer?.phone) {
+   doc.setFontSize(9);
+   doc.text(
+    doc.splitTextToSize(customer.phone,75),
+    110,
+    customerY
+   );
+  }
+
+  // INVOICE DETAILS
+  doc.setDrawColor(220,226,232);
+  doc.line(18,101,pageWidth-18,101);
+
+  doc.setFont("helvetica","bold");
+  doc.setFontSize(10);
+
+  doc.text("Invoice number:",18,113);
+  doc.text("Invoice date:",18,123);
+  doc.text("Due date:",18,133);
+  doc.text("Status:",18,143);
+
+  doc.setFont("helvetica","normal");
+
+  doc.text(String(invoice.invoice_number || ""),65,113);
+  doc.text(
+   new Date(invoice.created_at || Date.now()).toLocaleDateString("en-KE"),
+   65,
+   123
+  );
+  doc.text(String(invoice.due_date || ""),65,133);
+  doc.text(status,65,143);
+
+  // DESCRIPTION TABLE
+  doc.setFillColor(16,30,48);
+  doc.rect(18,157,pageWidth-36,12,"F");
+
+  doc.setTextColor(255,255,255);
+  doc.setFont("helvetica","bold");
+  doc.setFontSize(10);
+
+  doc.text("DESCRIPTION",23,165);
+  doc.text("AMOUNT",pageWidth-23,165,{align:"right"});
+
+  doc.setTextColor(30,41,59);
+  doc.setFont("helvetica","normal");
+
+  const description = doc.splitTextToSize(
+   String(invoice.description || "Services"),
+   115
+  );
+
+  const descriptionY = 180;
+
+  doc.text(description,23,descriptionY);
+
+  doc.text(
+   pdfMoney(amount),
+   pageWidth-23,
+   descriptionY,
+   {align:"right"}
+  );
+
+  const tableBottom = Math.max(
+   192,
+   descriptionY + description.length * 6
+  );
+
+  doc.setDrawColor(220,226,232);
+  doc.line(18,tableBottom,pageWidth-18,tableBottom);
+
+  // PAYMENT SUMMARY
+  let y = tableBottom + 17;
+
+  if (y > 245) {
+   doc.addPage();
+   y = 30;
+  }
+
+  doc.setFont("helvetica","normal");
+  doc.setFontSize(11);
+  doc.setTextColor(30,41,59);
+
+  doc.text("Total amount:",110,y);
+  doc.text(pdfMoney(amount),pageWidth-23,y,{align:"right"});
+
+  y += 10;
+
+  doc.text("Amount paid:",110,y);
+  doc.text(pdfMoney(paid),pageWidth-23,y,{align:"right"});
+
+  y += 12;
+
+  doc.setDrawColor(16,185,129);
+  doc.line(110,y-5,pageWidth-18,y-5);
+
+  doc.setFont("helvetica","bold");
+  doc.setFontSize(13);
+  doc.setTextColor(5,150,105);
+
+  doc.text("BALANCE DUE:",110,y+5);
+  doc.text(pdfMoney(balance),pageWidth-23,y+5,{align:"right"});
+
+  // FOOTER
+  const pageHeight = doc.internal.pageSize.getHeight();
+
+  doc.setTextColor(100,116,139);
+  doc.setFont("helvetica","normal");
+  doc.setFontSize(9);
+
+  doc.text(
+   "Thank you for your business!",
+   pageWidth/2,
+   pageHeight-22,
+   {align:"center"}
+  );
+
+  doc.text(
+   "Generated using PayTrack.",
+   pageWidth/2,
+   pageHeight-14,
+   {align:"center"}
+  );
+
+  // DOWNLOAD
+  const safeNumber = String(invoice.invoice_number || "invoice")
+   .replace(/[^a-z0-9_-]/gi,"_");
+
+  doc.save(safeNumber + ".pdf");
+
+ } catch(error) {
+  alert("Could not generate PDF: " + error.message);
+ }
+}
 
 /* CSV EXPORT */
 function exportCSV() {
