@@ -254,8 +254,38 @@ footer{margin-top:35px;color:var(--muted);font-size:12px}
   <div><h1>Payments</h1><p class="muted">Record payments and M-Pesa references.</p></div>
  </header>
 
+ <!-- M-PESA STK PUSH -->
+ <div class="panel form-card" style="margin-bottom:20px">
+  <h3>Pay with M-Pesa</h3>
+  <p class="muted" style="margin-top:8px">
+   Sandbox testing: request payment for an outstanding invoice.
+  </p>
+
+  <form id="mpesaForm" class="form">
+   <label>Select invoice
+    <select id="mpesaInvoice" required>
+     <option value="">Choose an invoice</option>
+    </select>
+   </label>
+
+   <label>M-Pesa phone number
+    <input id="mpesaPhone" type="tel" required maxlength="15" placeholder="07XXXXXXXX">
+   </label>
+
+   <button class="primary" id="mpesaButton" type="submit">
+    Send M-Pesa Request
+   </button>
+
+   <p id="mpesaMessage" class="message" aria-live="polite"></p>
+  </form>
+
+  <p class="small" style="margin-top:12px">
+   Sandbox only. A callback is not proof of a verified payment.
+  </p>
+ </div>
+
  <div class="panel form-card">
-  <h3>Record payment</h3>
+  <h3>Record payment manually</h3>
   <form id="paymentForm" class="form">
    <label>Select invoice
     <select id="paymentInvoice" required>
@@ -326,7 +356,7 @@ let loadingData = false;
 
 const $ = id => document.getElementById(id);
 
-/* CHECK SUPABASE CONFIGURATION */
+/* CONFIGURATION */
 function checkConfiguration() {
  if (!window.supabase) {
   throw new Error("Supabase library could not load. Check your internet connection.");
@@ -363,15 +393,14 @@ function escapeHTML(value) {
  })[char]);
 }
 
-function setMessage(id, message, type="") {
+function setMessage(id,message,type="") {
  const element = $(id);
  element.textContent = message;
  element.className = "message " + type;
 }
 
 function makeInvoiceNumber() {
- const date = new Date();
- const stamp = date.getTime().toString().slice(-9);
+ const stamp = Date.now().toString().slice(-9);
  const random = Math.random().toString(36).slice(2,7).toUpperCase();
  return "INV-" + stamp + "-" + random;
 }
@@ -386,7 +415,7 @@ function setAuthMode(mode) {
  $("authButton").textContent =
   mode === "login" ? "Login" : "Create account";
 
- $("businessLabel").classList.toggle("hidden", mode === "login");
+ $("businessLabel").classList.toggle("hidden",mode === "login");
  $("businessName").required = mode === "signup";
 
  $("loginTab").className = mode === "login" ? "primary" : "secondary";
@@ -398,14 +427,14 @@ function setAuthMode(mode) {
  setMessage("authMessage","");
 }
 
-$("authForm").addEventListener("submit", async event => {
+$("authForm").addEventListener("submit",async event => {
  event.preventDefault();
 
  const email = $("email").value.trim();
  const password = $("password").value;
  const name = $("businessName").value.trim();
-
  const button = $("authButton");
+
  button.disabled = true;
  setMessage("authMessage","Please wait...");
 
@@ -418,9 +447,7 @@ $("authForm").addEventListener("submit", async event => {
    const {data,error} = await supabaseClient.auth.signUp({
     email,
     password,
-    options:{
-     data:{business_name:name}
-    }
+    options:{data:{business_name:name}}
    });
 
    if (error) throw error;
@@ -428,13 +455,12 @@ $("authForm").addEventListener("submit", async event => {
    if (!data.session) {
     setMessage(
      "authMessage",
-     "Account created! Check your email for a confirmation link, then return and log in.",
+     "Account created! Check your email for a confirmation link, then log in.",
      "success"
     );
    } else {
     setMessage("authMessage","Account created successfully!","success");
    }
-
   } else {
    const {error} = await supabaseClient.auth.signInWithPassword({
     email,
@@ -443,7 +469,6 @@ $("authForm").addEventListener("submit", async event => {
 
    if (error) throw error;
   }
-
  } catch(error) {
   setMessage("authMessage",error.message || "Something went wrong.","error");
  } finally {
@@ -462,7 +487,6 @@ async function logout() {
   customers = [];
   payments = [];
   showAuth();
-
  } catch(error) {
   alert("Could not log out: " + error.message);
  }
@@ -528,20 +552,9 @@ async function loadData() {
 
  try {
   const [invoiceResult,customerResult,paymentResult] = await Promise.all([
-   supabaseClient
-    .from("invoices")
-    .select("*")
-    .order("created_at",{ascending:false}),
-
-   supabaseClient
-    .from("customers")
-    .select("*")
-    .order("created_at",{ascending:false}),
-
-   supabaseClient
-    .from("payments")
-    .select("*")
-    .order("payment_date",{ascending:false})
+   supabaseClient.from("invoices").select("*").order("created_at",{ascending:false}),
+   supabaseClient.from("customers").select("*").order("created_at",{ascending:false}),
+   supabaseClient.from("payments").select("*").order("payment_date",{ascending:false})
   ]);
 
   if (invoiceResult.error) throw invoiceResult.error;
@@ -553,7 +566,6 @@ async function loadData() {
   payments = paymentResult.data || [];
 
   renderAll();
-
  } finally {
   loadingData = false;
  }
@@ -562,13 +574,11 @@ async function loadData() {
 /* DASHBOARD */
 function renderAll() {
  const total = invoices.reduce((sum,i) => sum + Number(i.amount),0);
- const received = invoices.reduce(
-  (sum,i) => sum + Number(i.amount_paid || 0),0
- );
+ const received = invoices.reduce((sum,i) => sum + Number(i.amount_paid || 0),0);
 
  $("total").textContent = money(total);
  $("paid").textContent = money(received);
- $("outstanding").textContent = money(total - received);
+ $("outstanding").textContent = money(total-received);
  $("count").textContent = invoices.length;
 
  $("businessDisplay").textContent = businessName;
@@ -594,10 +604,10 @@ function renderInvoices() {
   );
  });
 
- const rows = filtered.map(i => {
+ $("invoiceRows").innerHTML = filtered.map(i => {
   const customer = customers.find(c => c.id === i.customer_id);
   const status = invoiceStatus(i);
-  const balance = Number(i.amount) - Number(i.amount_paid || 0);
+  const balance = Number(i.amount)-Number(i.amount_paid || 0);
 
   return `<tr>
    <td>${escapeHTML(i.invoice_number)}</td>
@@ -606,10 +616,8 @@ function renderInvoices() {
    <td>${money(i.amount)}</td>
    <td>${money(balance)}</td>
    <td>
-    <span class="status ${status}">${status}</span>
-    <br>
-    <button class="pdf-button"
-     type="button"
+    <span class="status ${status}">${status}</span><br>
+    <button class="pdf-button" type="button"
      onclick="downloadInvoicePDF('${escapeHTML(i.id)}')">
      Download PDF
     </button>
@@ -617,7 +625,6 @@ function renderInvoices() {
   </tr>`;
  }).join("");
 
- $("invoiceRows").innerHTML = rows;
  $("invoiceEmpty").style.display = filtered.length ? "none" : "block";
 
  $("recentRows").innerHTML = invoices.slice(0,5).map(i => {
@@ -635,19 +642,21 @@ function renderInvoices() {
 
  $("recentEmpty").style.display = invoices.length ? "none" : "block";
 
- const options = invoices
-  .filter(i => Number(i.amount) > Number(i.amount_paid || 0))
-  .map(i => {
-   const customer = customers.find(c => c.id === i.customer_id);
-   const remaining = Number(i.amount) - Number(i.amount_paid || 0);
+ const options = invoices.filter(i =>
+  Number(i.amount) > Number(i.amount_paid || 0)
+ ).map(i => {
+  const customer = customers.find(c => c.id === i.customer_id);
+  const remaining = Number(i.amount)-Number(i.amount_paid || 0);
 
-   return `<option value="${escapeHTML(i.id)}">
-    ${escapeHTML(i.invoice_number)} — ${escapeHTML(customer?.name || "Customer")} — ${money(remaining)}
-   </option>`;
-  }).join("");
+  return `<option value="${escapeHTML(i.id)}">
+   ${escapeHTML(i.invoice_number)} — ${escapeHTML(customer?.name || "Customer")} — ${money(remaining)}
+  </option>`;
+ }).join("");
 
- $("paymentInvoice").innerHTML =
-  '<option value="">Choose an invoice</option>' + options;
+ const optionHTML = '<option value="">Choose an invoice</option>' + options;
+
+ $("paymentInvoice").innerHTML = optionHTML;
+ $("mpesaInvoice").innerHTML = optionHTML;
 }
 
 /* CUSTOMERS */
@@ -682,19 +691,13 @@ function renderPayments() {
 /* REPORTS */
 function renderReports() {
  $("reportCount").textContent = invoices.length;
-
- $("reportPaid").textContent =
-  invoices.filter(i => invoiceStatus(i) === "Paid").length;
-
- $("reportPending").textContent =
-  invoices.filter(i => invoiceStatus(i) === "Pending").length;
-
- $("reportOverdue").textContent =
-  invoices.filter(i => invoiceStatus(i) === "Overdue").length;
+ $("reportPaid").textContent = invoices.filter(i => invoiceStatus(i) === "Paid").length;
+ $("reportPending").textContent = invoices.filter(i => invoiceStatus(i) === "Pending").length;
+ $("reportOverdue").textContent = invoices.filter(i => invoiceStatus(i) === "Overdue").length;
 }
 
 /* CREATE INVOICE */
-$("invoiceForm").addEventListener("submit", async event => {
+$("invoiceForm").addEventListener("submit",async event => {
  event.preventDefault();
 
  const button = $("createInvoiceButton");
@@ -713,9 +716,7 @@ $("invoiceForm").addEventListener("submit", async event => {
 
   if (!name) throw new Error("Enter the customer name.");
   if (!description) throw new Error("Enter an invoice description.");
-  if (!Number.isFinite(amount) || amount <= 0) {
-   throw new Error("Enter an amount greater than zero.");
-  }
+  if (!Number.isFinite(amount) || amount <= 0) throw new Error("Enter an amount greater than zero.");
   if (!dueDate) throw new Error("Choose a due date.");
 
   let customer = customers.find(c =>
@@ -724,8 +725,7 @@ $("invoiceForm").addEventListener("submit", async event => {
   );
 
   if (!customer) {
-   const {data,error} = await supabaseClient
-    .from("customers")
+   const {data,error} = await supabaseClient.from("customers")
     .insert({
      user_id:currentUser.id,
      name,
@@ -741,18 +741,16 @@ $("invoiceForm").addEventListener("submit", async event => {
 
   const invoiceNumber = makeInvoiceNumber();
 
-  const {error} = await supabaseClient
-   .from("invoices")
-   .insert({
-    user_id:currentUser.id,
-    customer_id:customer.id,
-    invoice_number:invoiceNumber,
-    description,
-    amount,
-    amount_paid:0,
-    due_date:dueDate,
-    status:"Pending"
-   });
+  const {error} = await supabaseClient.from("invoices").insert({
+   user_id:currentUser.id,
+   customer_id:customer.id,
+   invoice_number:invoiceNumber,
+   description,
+   amount,
+   amount_paid:0,
+   due_date:dueDate,
+   status:"Pending"
+  });
 
   if (error) throw error;
 
@@ -761,7 +759,6 @@ $("invoiceForm").addEventListener("submit", async event => {
 
   await loadData();
   showPage("invoices");
-
  } catch(error) {
   setMessage("invoiceMessage",error.message || "Could not save invoice.","error");
  } finally {
@@ -769,8 +766,80 @@ $("invoiceForm").addEventListener("submit", async event => {
  }
 });
 
-/* RECORD PAYMENT */
-$("paymentForm").addEventListener("submit", async event => {
+/* M-PESA STK PUSH */
+$("mpesaForm").addEventListener("submit",async event => {
+ event.preventDefault();
+
+ const button = $("mpesaButton");
+ button.disabled = true;
+ setMessage("mpesaMessage","Sending M-Pesa request...");
+
+ try {
+  if (!currentUser) throw new Error("Please log in again.");
+
+  const invoiceId = $("mpesaInvoice").value;
+  const phone = $("mpesaPhone").value.trim();
+
+  const invoice = invoices.find(i => i.id === invoiceId);
+
+  if (!invoice) throw new Error("Please select a valid invoice.");
+
+  const balance =
+   Number(invoice.amount)-Number(invoice.amount_paid || 0);
+
+  if (balance <= 0) throw new Error("This invoice has no outstanding balance.");
+
+  if (!phone) throw new Error("Enter the M-Pesa phone number.");
+
+  const {data,error} = await supabaseClient.functions.invoke(
+   "mpesa-stk-push",
+   {
+    body:{
+     invoice_id:invoiceId,
+     phone_number:phone
+    }
+   }
+  );
+
+  if (error) {
+   let details = error.message || "Could not send M-Pesa request.";
+
+   if (error.context && typeof error.context.json === "function") {
+    try {
+     const body = await error.context.json();
+     if (body.error) details = body.error;
+    } catch (_) {}
+   }
+
+   throw new Error(details);
+  }
+
+  if (!data || !data.success) {
+   throw new Error(data?.error || "The M-Pesa request was not accepted.");
+  }
+
+  setMessage(
+   "mpesaMessage",
+   data.message || "M-Pesa request sent. Check the phone.",
+   "success"
+  );
+
+  $("mpesaPhone").value = "";
+
+ } catch(error) {
+  console.error("M-Pesa request error:",error);
+  setMessage(
+   "mpesaMessage",
+   error.message || "Could not send M-Pesa request.",
+   "error"
+  );
+ } finally {
+  button.disabled = false;
+ }
+});
+
+/* RECORD MANUAL PAYMENT */
+$("paymentForm").addEventListener("submit",async event => {
  event.preventDefault();
 
  const button = $("paymentButton");
@@ -790,7 +859,7 @@ $("paymentForm").addEventListener("submit", async event => {
   if (!invoice) throw new Error("Choose a valid invoice.");
 
   const remaining =
-   Number(invoice.amount) - Number(invoice.amount_paid || 0);
+   Number(invoice.amount)-Number(invoice.amount_paid || 0);
 
   if (!Number.isFinite(amount) || amount <= 0 || amount > remaining) {
    throw new Error("Payment must be greater than zero and cannot exceed the outstanding balance.");
@@ -811,7 +880,7 @@ $("paymentForm").addEventListener("submit", async event => {
 
   insertedPaymentId = paymentData.id;
 
-  const newPaid = Number(invoice.amount_paid || 0) + amount;
+  const newPaid = Number(invoice.amount_paid || 0)+amount;
 
   const {error:updateError} = await supabaseClient
    .from("invoices")
@@ -830,18 +899,14 @@ $("paymentForm").addEventListener("submit", async event => {
     .eq("user_id",currentUser.id);
 
    if (rollbackError) {
-    throw new Error(
-     "The payment was saved but the invoice update failed. Do not record it again. Please check your payment history."
-    );
+    throw new Error("Payment was saved but invoice update failed. Do not record it again. Check payment history.");
    }
 
-   insertedPaymentId = null;
-   throw new Error("Invoice update failed. The new payment record was removed. Please try again.");
+   throw new Error("Invoice update failed. The new payment record was removed.");
   }
 
   $("paymentForm").reset();
   setMessage("paymentMessage","Payment recorded successfully!","success");
-
   await loadData();
 
  } catch(error) {
@@ -851,7 +916,7 @@ $("paymentForm").addEventListener("submit", async event => {
  }
 });
 
-/* PROFESSIONAL PDF INVOICE DOWNLOAD */
+/* PDF INVOICE DOWNLOAD */
 function downloadInvoicePDF(invoiceId) {
  try {
   if (!window.jspdf || !window.jspdf.jsPDF) {
@@ -859,26 +924,18 @@ function downloadInvoicePDF(invoiceId) {
   }
 
   const invoice = invoices.find(i => i.id === invoiceId);
+  if (!invoice) throw new Error("Invoice not found.");
 
-  if (!invoice) {
-   throw new Error("Invoice not found.");
-  }
-
-  const customer = customers.find(
-   c => c.id === invoice.customer_id
-  );
-
+  const customer = customers.find(c => c.id === invoice.customer_id);
   const {jsPDF} = window.jspdf;
   const doc = new jsPDF();
 
   const amount = Number(invoice.amount || 0);
   const paid = Number(invoice.amount_paid || 0);
-  const balance = amount - paid;
+  const balance = amount-paid;
   const status = invoiceStatus(invoice);
-
   const pageWidth = doc.internal.pageSize.getWidth();
 
-  // HEADER
   doc.setFillColor(7,17,31);
   doc.rect(0,0,pageWidth,48,"F");
 
@@ -896,114 +953,69 @@ function downloadInvoicePDF(invoiceId) {
   doc.setFont("helvetica","bold");
   doc.text("INVOICE",pageWidth-18,24,{align:"right"});
 
-  // BUSINESS AND CUSTOMER DETAILS
   doc.setTextColor(30,41,59);
   doc.setFontSize(11);
   doc.setFont("helvetica","bold");
-
   doc.text("FROM",18,64);
   doc.text("BILL TO",110,64);
 
   doc.setFont("helvetica","normal");
   doc.setFontSize(11);
-
-  doc.text(
-   doc.splitTextToSize(businessName || "My Business",75),
-   18,
-   72
-  );
-
-  doc.text(
-   doc.splitTextToSize(customer?.name || "Customer",75),
-   110,
-   72
-  );
+  doc.text(doc.splitTextToSize(businessName || "My Business",75),18,72);
+  doc.text(doc.splitTextToSize(customer?.name || "Customer",75),110,72);
 
   let customerY = 80;
 
   if (customer?.email) {
    doc.setFontSize(9);
-   doc.text(
-    doc.splitTextToSize(customer.email,75),
-    110,
-    customerY
-   );
+   doc.text(doc.splitTextToSize(customer.email,75),110,customerY);
    customerY += 6;
   }
 
   if (customer?.phone) {
    doc.setFontSize(9);
-   doc.text(
-    doc.splitTextToSize(customer.phone,75),
-    110,
-    customerY
-   );
+   doc.text(doc.splitTextToSize(customer.phone,75),110,customerY);
   }
 
-  // INVOICE DETAILS
   doc.setDrawColor(220,226,232);
   doc.line(18,101,pageWidth-18,101);
 
   doc.setFont("helvetica","bold");
   doc.setFontSize(10);
-
   doc.text("Invoice number:",18,113);
   doc.text("Invoice date:",18,123);
   doc.text("Due date:",18,133);
   doc.text("Status:",18,143);
 
   doc.setFont("helvetica","normal");
-
   doc.text(String(invoice.invoice_number || ""),65,113);
-  doc.text(
-   new Date(invoice.created_at || Date.now()).toLocaleDateString("en-KE"),
-   65,
-   123
-  );
+  doc.text(new Date(invoice.created_at || Date.now()).toLocaleDateString("en-KE"),65,123);
   doc.text(String(invoice.due_date || ""),65,133);
   doc.text(status,65,143);
 
-  // DESCRIPTION TABLE
   doc.setFillColor(16,30,48);
   doc.rect(18,157,pageWidth-36,12,"F");
 
   doc.setTextColor(255,255,255);
   doc.setFont("helvetica","bold");
   doc.setFontSize(10);
-
   doc.text("DESCRIPTION",23,165);
   doc.text("AMOUNT",pageWidth-23,165,{align:"right"});
 
   doc.setTextColor(30,41,59);
   doc.setFont("helvetica","normal");
 
-  const description = doc.splitTextToSize(
-   String(invoice.description || "Services"),
-   115
-  );
-
+  const description = doc.splitTextToSize(String(invoice.description || "Services"),115);
   const descriptionY = 180;
 
   doc.text(description,23,descriptionY);
+  doc.text(pdfMoney(amount),pageWidth-23,descriptionY,{align:"right"});
 
-  doc.text(
-   pdfMoney(amount),
-   pageWidth-23,
-   descriptionY,
-   {align:"right"}
-  );
-
-  const tableBottom = Math.max(
-   192,
-   descriptionY + description.length * 6
-  );
-
+  const tableBottom = Math.max(192,descriptionY+description.length*6);
   doc.setDrawColor(220,226,232);
   doc.line(18,tableBottom,pageWidth-18,tableBottom);
 
-  // PAYMENT SUMMARY
-  let y = tableBottom + 17;
-
+  let y = tableBottom+17;
   if (y > 245) {
    doc.addPage();
    y = 30;
@@ -1017,51 +1029,32 @@ function downloadInvoicePDF(invoiceId) {
   doc.text(pdfMoney(amount),pageWidth-23,y,{align:"right"});
 
   y += 10;
-
   doc.text("Amount paid:",110,y);
   doc.text(pdfMoney(paid),pageWidth-23,y,{align:"right"});
 
   y += 12;
-
   doc.setDrawColor(16,185,129);
   doc.line(110,y-5,pageWidth-18,y-5);
 
   doc.setFont("helvetica","bold");
   doc.setFontSize(13);
   doc.setTextColor(5,150,105);
-
   doc.text("BALANCE DUE:",110,y+5);
   doc.text(pdfMoney(balance),pageWidth-23,y+5,{align:"right"});
 
-  // FOOTER
   const pageHeight = doc.internal.pageSize.getHeight();
 
   doc.setTextColor(100,116,139);
   doc.setFont("helvetica","normal");
   doc.setFontSize(9);
+  doc.text("Thank you for your business!",pageWidth/2,pageHeight-22,{align:"center"});
+  doc.text("Generated using PayTrack.",pageWidth/2,pageHeight-14,{align:"center"});
 
-  doc.text(
-   "Thank you for your business!",
-   pageWidth/2,
-   pageHeight-22,
-   {align:"center"}
-  );
-
-  doc.text(
-   "Generated using PayTrack.",
-   pageWidth/2,
-   pageHeight-14,
-   {align:"center"}
-  );
-
-  // DOWNLOAD
-  const safeNumber = String(invoice.invoice_number || "invoice")
-   .replace(/[^a-z0-9_-]/gi,"_");
-
-  doc.save(safeNumber + ".pdf");
+  const safeNumber = String(invoice.invoice_number || "invoice").replace(/[^a-z0-9_-]/gi,"_");
+  doc.save(safeNumber+".pdf");
 
  } catch(error) {
-  alert("Could not generate PDF: " + error.message);
+  alert("Could not generate PDF: "+error.message);
  }
 }
 
@@ -1085,22 +1078,17 @@ function exportCSV() {
    i.description,
    i.amount,
    i.amount_paid || 0,
-   Number(i.amount) - Number(i.amount_paid || 0),
+   Number(i.amount)-Number(i.amount_paid || 0),
    i.due_date,
    invoiceStatus(i)
   ]);
  });
 
  const csv = rows.map(row =>
-  row.map(value =>
-   '"' + String(value ?? "").replace(/"/g,'""') + '"'
-  ).join(",")
+  row.map(value => '"'+String(value ?? "").replace(/"/g,'""')+'"').join(",")
  ).join("\n");
 
- const blob = new Blob(["\uFEFF" + csv],{
-  type:"text/csv;charset=utf-8"
- });
-
+ const blob = new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
  const url = URL.createObjectURL(blob);
  const link = document.createElement("a");
 
@@ -1109,7 +1097,6 @@ function exportCSV() {
  document.body.appendChild(link);
  link.click();
  link.remove();
-
  URL.revokeObjectURL(url);
 }
 
@@ -1123,18 +1110,15 @@ async function initialize() {
 
   if (data.session) {
    currentUser = data.session.user;
-   businessName =
-    currentUser.user_metadata?.business_name || "My Business";
-
+   businessName = currentUser.user_metadata?.business_name || "My Business";
    showApp();
    await loadData();
   } else {
    showAuth();
   }
-
  } catch(error) {
   showAuth();
-  setMessage("authMessage","Connection error: " + error.message,"error");
+  setMessage("authMessage","Connection error: "+error.message,"error");
  }
 }
 
@@ -1143,17 +1127,14 @@ function setupAuthListener() {
  supabaseClient.auth.onAuthStateChange((event,session) => {
   if (session?.user) {
    currentUser = session.user;
-   businessName =
-    currentUser.user_metadata?.business_name || "My Business";
-
+   businessName = currentUser.user_metadata?.business_name || "My Business";
    showApp();
 
    if (event === "SIGNED_IN") {
     loadData().catch(error => {
-     alert("Could not load your data: " + error.message);
+     alert("Could not load your data: "+error.message);
     });
    }
-
   } else if (event === "SIGNED_OUT") {
    currentUser = null;
    invoices = [];
